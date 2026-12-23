@@ -2,7 +2,7 @@
 
 Démo de portfolio. Toutes les données sont fictives. Aucun mail n'est envoyé, aucun compte n'est créé par ce dépôt.
 
-**[▶ Voir la démo en vidéo (47 s)](media/demo_n8n_factures.mp4)** : schéma du workflow, CSV produit, journal d'erreurs, et ce qui n'a pas été testé. La vidéo est montée à partir de l'exécution réelle en ligne de commande du 23/12/2026, pas d'un enregistrement de l'interface web de n8n.
+**[▶ Voir la démo en vidéo (59 s)](media/demo_n8n_factures.mp4)** : schéma du workflow, CSV produit, journal d'erreurs, et ce qui n'a pas été testé. La vidéo est montée à partir des exécutions réelles du 23/12/2026 : captures de l'interface web de n8n (passage manuel réussi) et résultats de l'exécution en ligne de commande. Ce n'est pas un enregistrement d'écran en continu.
 
 ## À quoi sert le flux
 
@@ -77,7 +77,7 @@ Exécuté le 23/12/2026 sur un PC Windows (Docker Desktop, n8n 3.7.5, mock FastA
 - Avant : validation statique avec `scripts/check_workflow.py`, mock lancé avec uvicorn et appelé avec curl, `docker compose config`.
 
 Non testé :
-- L'interface web de n8n (import manuel, bouton « Execute workflow », création du compte propriétaire) : l'exécution a eu lieu en ligne de commande dans le conteneur, avec `N8N_RUNNERS_BROKER_PORT=5680` pour éviter un conflit de port avec l'instance en cours.
+- L'import du fichier JSON par l'interface web : l'import a été fait en ligne de commande (`n8n import:workflow`). Dans l'interface web, seul le passage manuel du déclencheur (bouton « Execute workflow ») a été fait, une fois, le 23/12/2026 : message « Workflow executed successfully », sans relecture des fichiers produits par ce passage.
 - La connexion IMAP, Google Sheets, SMTP, Slack, la variante LLM (nœuds désactivés ou sans identifiants).
 - Le comportement avec une vraie facture (le mock lit des libellés dans les PDF d'exemple, il n'extrait rien).
 
@@ -101,4 +101,4 @@ Non testé :
 - 1:35 à 1:50 : provoquer une erreur (arrêter le mock), relancer, ouvrir `erreurs.log`.
 - 1:50 à 2:00 : « Ce qui n'est pas couvert : dédoublonnage, OCR, vraie boîte mail. Je peux l'adapter à votre cas en forfait. » Afficher le contact.
 
-Le workflow a été exécuté pour de vrai le 23/12/2026 (voir « Ce qui a été testé »), en ligne de commande. La vidéo publiée (`media/demo_n8n_factures.mp4`) en reprend les résultats ; un enregistrement de l'interface web reste à faire.
+Le workflow a été exécuté pour de vrai le 23/12/2026 (voir « Ce qui a été testé »), en ligne de commande, puis une fois dans l'interface web (passage manuel, message « Workflow executed successfully »). La vidéo publiée (`media/demo_n8n_factures.mp4`) en reprend les résultats.
