@@ -4,6 +4,8 @@ Démo de portfolio. Toutes les données sont fictives. Aucun mail n'est envoyé,
 
 **[▶ Voir la démo en vidéo (59 s)](media/demo_n8n_factures.mp4)** : schéma du workflow, CSV produit, journal d'erreurs, et ce qui n'a pas été testé. La vidéo est montée à partir des exécutions réelles du 23/12/2026 : captures de l'interface web de n8n (passage manuel réussi) et résultats de l'exécution en ligne de commande. Ce n'est pas un enregistrement d'écran en continu.
 
+**[Tester la démo soi-même en 10 minutes, avec captures](TESTER_LA_DEMO.md)**
+
 ## À quoi sert le flux
 
 Une boîte mail dédiée reçoit des factures en PDF. Le workflow n8n récupère chaque PDF, l'envoie à une API d'extraction (démo sœur : API FastAPI, `POST /documents`), ajoute une ligne par facture dans un tableur, et alerte quand l'API répond `statut = a_verifier`. Les erreurs sont journalisées.
