@@ -1,0 +1,748 @@
+{
+  "name": "Factures : mail vers tableur (démo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Vue d'ensemble\nMail avec facture PDF → extraction → ligne de tableur → alerte si a_verifier.\nDonnées fictives uniquement. Variables d'environnement : `EXTRACTION_API_URL` (et `SLACK_WEBHOOK_URL`, `LLM_API_URL` pour les options). Aucun identifiant n'est stocké dans ce fichier : tout passe par les credentials n8n.",
+        "height": 200,
+        "width": 520,
+        "color": 7
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000001",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Réception\nLit une boîte dédiée (credential IMAP `imap`). Télécharge les pièces jointes. Test sans IMAP : exécuter le déclencheur manuel, qui lit les PDF d'exemple montés dans `/files/samples`.",
+        "height": 150,
+        "width": 300,
+        "color": 4
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000002",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Filtre PDF\nNœud Code : crée un élément par pièce jointe PDF (type MIME ou extension). Les autres pièces jointes sont ignorées ; un mail sans PDF ne produit rien.",
+        "height": 150,
+        "width": 300,
+        "color": 4
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000003",
+      "name": "Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        260,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Extraction\nPOST multipart (champ `file`) vers `EXTRACTION_API_URL` + `/documents`. En cas d'échec HTTP, la branche d'erreur du nœud envoie vers la journalisation (sortie 2).",
+        "height": 150,
+        "width": 300,
+        "color": 4
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000004",
+      "name": "Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        580,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Mise en forme\nUne ligne plate par facture : expéditeur, fichier, champs extraits, statut, anomalies (séparées par ` | `).",
+        "height": 150,
+        "width": 300,
+        "color": 4
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000005",
+      "name": "Note 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5a. Tableur : option CSV (activée)\nUn seul fichier CSV par execution (Convert to File regroupe les éléments), écrit dans `/files/sorties`. Pas d'ajout dans un fichier existant : voir les limites du README.",
+        "height": 150,
+        "width": 330,
+        "color": 5
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000006",
+      "name": "Note 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5b. Tableur - Google Sheets (desactivée)\nÀ activer après création du credential OAuth2 Google et choix du document et onglet. Ajoute une ligne par facture (mapping automatique des colonnes).",
+        "height": 150,
+        "width": 330,
+        "color": 5
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000007",
+      "name": "Note 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. Alerte (désactivée)\nSi `statut` = `a_verifier` : e-mail SMTP ou webhook Slack. Les deux nœuds sont désactivés pour qu'aucun envoi ne parte par erreur.",
+        "height": 150,
+        "width": 330,
+        "color": 3
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000008",
+      "name": "Note 8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Variante LLM directe (désactivée, non connectée)\nPour se passer de l'API d'extraction : brancher `Filtrer...` -> `Extraire le texte du PDF` -> `Appeler un modèle de langage` -> `Normaliser...`. La sortie du modèle doit etre au même format JSON que l'API. Prompt et URL a adapter ; clé via credential `Header Auth`.",
+        "height": 170,
+        "width": 620,
+        "color": 6
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000009",
+      "name": "Note 9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Gestion d'erreur\nDeux entrées : sortie d'erreur du nœud d'extraction, et `Error Trigger` pour toute autre erreur du workflow. Les deux ajoutent une ligne à `/files/sorties/erreurs.log` (mode ajout).",
+        "height": 150,
+        "width": 700,
+        "color": 2
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000010",
+      "name": "Note 10",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "options": {
+          "downloadAttachments": true,
+          "forceReconnect": 60
+        }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000011",
+      "name": "Réception des mails (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "credentials": {
+        "imap": {
+          "id": "A_CONFIGURER",
+          "name": "IMAP - boîte factures (fictive)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0000-4000-8000-000000000012",
+      "name": "Déclencheur manuel (test sans IMAP)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "/files/samples/*.pdf",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000013",
+      "name": "Lire les PDF d'exemple",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        130,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const sortie = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const f = j.from;\n  const expediteur = typeof f === 'string' ? f : (f?.text ?? f?.value?.[0]?.address ?? 'test-manuel');\n  for (const [cle, bin] of Object.entries(item.binary || {})) {\n    const nom = bin.fileName || '';\n    const estPdf = (bin.mimeType || '').includes('pdf') || nom.toLowerCase().endsWith('.pdf');\n    if (!estPdf) continue;\n    sortie.push({\n      json: { expediteur, sujet: j.subject ?? '', dateMail: j.date ?? '', fichier: nom },\n      binary: { data: bin },\n    });\n  }\n}\nreturn sortie;"
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000014",
+      "name": "Filtrer les pièces jointes PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.EXTRACTION_API_URL }}/documents",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000015",
+      "name": "Extraire la facture via l'API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        300
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "expediteur",
+              "value": "={{ $('Filtrer les pièces jointes PDF').item.json.expediteur }}",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "fichier",
+              "value": "={{ $('Filtrer les pièces jointes PDF').item.json.fichier }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "fournisseur",
+              "value": "={{ $json.donnees ? $json.donnees.fournisseur : $json.fournisseur }}",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "numero",
+              "value": "={{ $json.donnees ? $json.donnees.numero : $json.numero }}",
+              "type": "string"
+            },
+            {
+              "id": "c5",
+              "name": "date",
+              "value": "={{ $json.donnees ? $json.donnees.date : $json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "c6",
+              "name": "total_ht",
+              "value": "={{ $json.donnees ? $json.donnees.total_ht : $json.total_ht }}",
+              "type": "number"
+            },
+            {
+              "id": "c7",
+              "name": "tva",
+              "value": "={{ $json.donnees ? $json.donnees.tva : $json.tva }}",
+              "type": "number"
+            },
+            {
+              "id": "c8",
+              "name": "total_ttc",
+              "value": "={{ $json.donnees ? $json.donnees.total_ttc : $json.total_ttc }}",
+              "type": "number"
+            },
+            {
+              "id": "c9",
+              "name": "statut",
+              "value": "={{ $json.statut }}",
+              "type": "string"
+            },
+            {
+              "id": "c10",
+              "name": "anomalies",
+              "value": "={{ ($json.anomalies || []).map(a => typeof a === 'string' ? a : (a.code || a.message || JSON.stringify(a))).join(' | ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000016",
+      "name": "Normaliser la ligne",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "factures.csv"
+        }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000017",
+      "name": "Convertir en CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/files/sorties/factures_{{ $now.format('yyyyLLdd_HHmmss') }}.csv",
+        "dataPropertyName": "data",
+        "options": {
+          "append": false
+        }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000018",
+      "name": "Écrire le CSV (fichier local)",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "A_REMPLACER_ID_DU_TABLEUR"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Factures"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000019",
+      "name": "Ajouter une ligne (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1040,
+        400
+      ],
+      "disabled": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "A_CONFIGURER",
+          "name": "Google Sheets - compte de test"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d1",
+              "leftValue": "={{ $json.statut }}",
+              "rightValue": "a_verifier",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000020",
+      "name": "Statut à vérifier ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alertes@exemple.invalid",
+        "toEmail": "destinataire@exemple.invalid",
+        "subject": "=Facture à vérifier : {{ $json.donnees ? $json.donnees.fournisseur : $json.fournisseur }} {{ $json.donnees ? $json.donnees.numero : $json.numero }}",
+        "emailFormat": "text",
+        "text": "=Fichier : {{ $json.fichier }}\nExpéditeur : {{ $json.expediteur }}\nAnomalies : {{ $json.anomalies }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000021",
+      "name": "Alerte par e-mail (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1300,
+        560
+      ],
+      "disabled": true,
+      "credentials": {
+        "smtp": {
+          "id": "A_CONFIGURER",
+          "name": "SMTP - compte de test"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'Facture à vérifier : ' + $json.fournisseur + ' ' + $json.numero + ' (' + $json.fichier + ') - ' + $json.anomalies }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000022",
+      "name": "Alerte Slack (webhook)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1300,
+        680
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000023",
+      "name": "Extraire le texte du PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        520,
+        -100
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LLM_API_URL }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'A_CHOISIR', messages: [{ role: 'system', content: 'Extrais de cette facture : fournisseur, numero, date, total_ht, tva, total_ttc. Réponds uniquement en JSON. Si une valeur est absente, mets null.' }, { role: 'user', content: $json.text }] }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000024",
+      "name": "Appeler un modèle de langage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        -100
+      ],
+      "disabled": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "A_CONFIGURER",
+          "name": "Clé API LLM (fictive)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0000-4000-8000-000000000025",
+      "name": "Erreur du workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        520,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "ligne",
+              "type": "string",
+              "value": "={{ $now.toISO() }} | source={{ $json.execution ? 'erreur workflow' : 'extraction' }} | workflow={{ $json.workflow?.name ?? 'factures' }} | message={{ $json.execution?.error?.message ?? $json.error?.message ?? JSON.stringify($json.error ?? '') }}\n"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000026",
+      "name": "Préparer l'entrée de journal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "ligne",
+        "options": {
+          "fileName": "erreurs.log"
+        }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000027",
+      "name": "Convertir le journal en texte",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "/files/sorties/erreurs.log",
+        "dataPropertyName": "data",
+        "options": {
+          "append": true
+        }
+      },
+      "id": "a1b2c3d4-0000-4000-8000-000000000028",
+      "name": "Écrire dans erreurs.log",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        860
+      ]
+    }
+  ],
+  "connections": {
+    "Réception des mails (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "Filtrer les pièces jointes PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Déclencheur manuel (test sans IMAP)": {
+      "main": [
+        [
+          {
+            "node": "Lire les PDF d'exemple",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les PDF d'exemple": {
+      "main": [
+        [
+          {
+            "node": "Filtrer les pièces jointes PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrer les pièces jointes PDF": {
+      "main": [
+        [
+          {
+            "node": "Extraire la facture via l'API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraire la facture via l'API": {
+      "main": [
+        [
+          {
+            "node": "Normaliser la ligne",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Préparer l'entrée de journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser la ligne": {
+      "main": [
+        [
+          {
+            "node": "Convertir en CSV",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Ajouter une ligne (Google Sheets)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Statut à vérifier ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir en CSV": {
+      "main": [
+        [
+          {
+            "node": "Écrire le CSV (fichier local)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Statut à vérifier ?": {
+      "main": [
+        [
+          {
+            "node": "Alerte par e-mail (SMTP)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alerte Slack (webhook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Erreur du workflow": {
+      "main": [
+        [
+          {
+            "node": "Préparer l'entrée de journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l'entrée de journal": {
+      "main": [
+        [
+          {
+            "node": "Convertir le journal en texte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir le journal en texte": {
+      "main": [
+        [
+          {
+            "node": "Écrire dans erreurs.log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [],
+  "id": "osQIrwNLWKW7Pk5R"
+}

@@ -1,0 +1,33 @@
+# Démo locale : n8n + mock de l'API d'extraction. Aucune donnée réelle.
+# Lancer : docker compose up -d   puis ouvrir http://localhost:5678
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:3.7.5   # version avec laquelle la démo a été exécutée (23/12/2026)
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=Europe/Paris
+      - TZ=Europe/Paris
+      - EXTRACTION_API_URL=http://extraction-mock:8000
+      # Le workflow lit $env.* : l'accès aux variables d'environnement depuis les nœuds
+      # peut être bloqué par défaut selon la version de n8n.
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      # Limite les nœuds de lecture/écriture de fichiers à ce dossier.
+      - N8N_RESTRICT_FILE_ACCESS_TO=/files
+      # Optionnels (alertes / variante LLM), laissés vides par défaut :
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+      - LLM_API_URL=${LLM_API_URL:-}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./output:/files/sorties
+      - ./samples:/files/samples:ro
+    depends_on:
+      - extraction-mock
+
+  extraction-mock:
+    build: ./mock_api
+    ports:
+      - "8000:8000"
+
+volumes:
+  n8n_data:

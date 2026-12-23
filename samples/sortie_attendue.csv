@@ -1,0 +1,4 @@
+expediteur,fichier,fournisseur,numero,date,total_ht,tva,total_ttc,statut,anomalies
+fournisseur-fictif@exemple.invalid,facture_01_ok.pdf,Atelier Exemple SARL,FA-2026-0101,2026-11-03,1200.0,240.0,1440.0,auto_valide,
+fournisseur-fictif@exemple.invalid,facture_02_total_incoherent.pdf,Papeterie Fictive SAS,PF-88231,2026-11-10,350.0,70.0,430.0,a_verifier,total_incoherent
+fournisseur-fictif@exemple.invalid,facture_03_sans_numero.pdf,Cafe Imaginaire,,2026-11-12,84.5,16.9,101.4,a_verifier,numero_manquant
